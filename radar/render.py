@@ -9,9 +9,10 @@ from html import escape
 from pathlib import Path
 
 from .explain import GLOSSARY, kind_label
+from .foryou import build_prompt, has_projects
 
 DESC_LIMIT = 200
-PAGES = [("index", "My topics"), ("discover", "Discover"), ("ai", "AI")]
+PAGES = [("index", "My topics"), ("discover", "Discover"), ("ai", "AI"), ("foryou", "For you")]
 EMPTY = "Nothing new this week"
 _DATE_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -36,12 +37,15 @@ li.item p{margin:.3rem 0}
 .kind{color:var(--text);font-size:.9rem}
 .kind::first-line{font-weight:500}
 dl{margin:0}dt{font-weight:600;margin-top:.9rem}dd{margin:.15rem 0 0;color:var(--muted)}
+.copy{background:var(--accent);color:#fff;border:0;border-radius:2rem;padding:.7rem 1.2rem;font-size:1rem;cursor:pointer}
+textarea{width:100%;margin-top:.8rem;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:.6rem;padding:.6rem;font:.8rem/1.4 ui-monospace,Menlo,monospace}
+ol{padding-left:1.2rem}
 .empty{color:var(--muted);font-style:italic}
 footer{color:var(--muted);font-size:.8rem;padding-bottom:2rem;margin-top:2rem}
 """
 
 SW = """const CACHE = "radar-%(date)s";
-const CORE = ["./", "index.html", "discover.html", "ai.html", "jargon.html", "manifest.webmanifest", "icon-192.png"];
+const CORE = ["./", "index.html", "discover.html", "ai.html", "foryou.html", "jargon.html", "manifest.webmanifest", "icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -107,7 +111,33 @@ def _section(heading: str, items, fmt) -> str:
     return f"<section><h2>{escape(heading)}</h2>{body}</section>"
 
 
+def _foryou(selection, topic_names) -> str:
+    if not has_projects(selection):
+        return f'<section><p class="empty">{EMPTY}</p></section>'
+    prompt = build_prompt(selection, topic_names)
+    return (
+        "<section><h2>Let your own AI pick for you</h2>"
+        "<p>ChatGPT and Claude already know you from your past chats. This page hands them this week's list, "
+        "so they can pick what fits <em>you</em>. Nothing personal is stored here.</p>"
+        "<ol><li>Tap <strong>Copy</strong>.</li>"
+        "<li>Open ChatGPT or Claude (the one you chat with most).</li>"
+        "<li>Paste, send, and read what it picks for you.</li></ol>"
+        '<button type="button" class="copy" id="copy">Copy prompt and list</button> '
+        '<span class="meta" id="copied" role="status"></span>'
+        f'<textarea id="prompt" readonly rows="12" aria-label="Prompt and project list">{escape(prompt)}</textarea>'
+        "<script>(function(){var b=document.getElementById('copy'),t=document.getElementById('prompt'),"
+        "m=document.getElementById('copied');b.addEventListener('click',function(){"
+        "function ok(){m.textContent='Copied. Now paste it in ChatGPT or Claude.';}"
+        "function fb(){t.select();t.setSelectionRange(0,t.value.length);"
+        "try{document.execCommand('copy');ok();}catch(e){m.textContent='Select the text below and copy it.';}}"
+        "if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(ok,fb);}"
+        "else{fb();}});})();</script></section>"
+    )
+
+
 def _body(key, selection, topic_names) -> str:
+    if key == "foryou":
+        return _foryou(selection, topic_names)
     sums = selection.get("summaries", {})
 
     def project(r):

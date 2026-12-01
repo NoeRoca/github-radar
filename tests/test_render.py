@@ -243,3 +243,33 @@ def test_label_used_when_no_summary_for_that_project():
     sel = selection(discover=[repo("u/d", "A fast CLI")])
     sel["summaries"] = {"u/other": "x"}
     assert "What it is:" in page("discover", sel)
+
+
+# --- "For you" tab ---------------------------------------------------------
+
+def test_foryou_page_has_copy_button_prompt_and_project_list():
+    html = page("foryou")
+    assert "Copy" in html and "<textarea" in html and "You know me from our past conversations" in html
+    assert "u/d" in html and "Show HN: Cool" in html
+    assert "ChatGPT" in html and "Claude" in html
+    assert_well_formed(html)
+
+
+def test_foryou_page_escapes_hostile_text_inside_the_text_box():
+    evil = "</textarea><script>alert(1)</script>"
+    html = page("foryou", selection(discover=[repo(desc=evil)]))
+    assert "&lt;/textarea&gt;&lt;script&gt;alert(1)" in html
+    assert "<script>alert(1)" not in html and html.count("</textarea>") == 1
+
+
+def test_foryou_page_with_nothing_says_nothing_new_and_has_no_copy_box():
+    html = page("foryou", selection(topics={}, discover=[], off_path=[], ai=[], hn=[]))
+    assert "Nothing new this week" in html and "<textarea" not in html
+
+
+def test_nav_has_for_you_tab_and_it_is_written_and_cached(tmp_path):
+    assert 'href="foryou.html"' in page("index")
+    render.write_site(tmp_path, selection(), NAMES, TODAY, [])
+    assert (tmp_path / "foryou.html").exists()
+    assert (tmp_path / "archive" / "2026-12-01" / "foryou.html").exists()
+    assert "foryou.html" in (tmp_path / "sw.js").read_text()

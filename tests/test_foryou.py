@@ -1,0 +1,48 @@
+from radar import foryou
+from radar.models import HNPost, Repo
+
+
+def repo(name, desc="A tool", stars=10):
+    return Repo(name=name, description=desc, stars=stars, updated="2026-11-29", created="2026-11-10",
+                url="https://github.com/" + name, topics=[])
+
+
+def sel(**over):
+    s = {"topics": {"finance": [repo("u/f", "Budget app", 77)]}, "discover": [repo("u/d", "Great thing", 1234)],
+         "off_path": [repo("u/o", "Tiny gem", 50)], "ai": [repo("u/a", "AI helper", 900)],
+         "hn": [HNPost("Show HN: Cool", 321, "https://cool.example")]}
+    s.update(over)
+    return s
+
+
+def test_prompt_starts_with_instructions_that_rely_on_chat_memory():
+    p = foryou.build_prompt(sel(), ["finance"])
+    assert p.startswith("You know me from our past conversations")
+    assert "not a developer" in p and "Pick the 5" in p
+
+
+def test_prompt_lists_every_kind_of_item_with_stars_and_links():
+    p = foryou.build_prompt(sel(), ["finance"])
+    for text in ("u/d", "Great thing", "1,234", "https://github.com/u/d", "u/a", "u/o", "u/f", "finance",
+                 "Show HN: Cool", "321", "https://cool.example"):
+        assert text in p, text
+
+
+def test_same_project_is_listed_only_once():
+    s = sel(topics={"finance": [repo("u/d", "Great thing", 1234)]})
+    assert foryou.build_prompt(s, ["finance"]).count("https://github.com/u/d") == 1
+
+
+def test_missing_description_never_shows_none():
+    p = foryou.build_prompt(sel(discover=[repo("u/d", None)]), ["finance"])
+    assert "No description" in p and "None" not in p
+
+
+def test_long_description_is_shortened():
+    p = foryou.build_prompt(sel(discover=[repo("u/d", "x" * 900)]), ["finance"])
+    assert "x" * 300 not in p
+
+
+def test_has_projects():
+    assert foryou.has_projects(sel())
+    assert not foryou.has_projects(sel(topics={}, discover=[], off_path=[], ai=[], hn=[]))
