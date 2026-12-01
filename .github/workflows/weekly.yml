@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write   # to save the weekly archive
+  models: read      # lets the job use GitHub's free AI to write plain-English summaries
   pages: write
   id-token: write
 

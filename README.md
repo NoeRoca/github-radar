@@ -6,6 +6,7 @@ It installs like an app on iPhone and Mac. No server, no paid service, no extra 
 - **My topics**: projects matching the topics in `config/topics.json` (about 10 each)
 - **Discover**: top new and rising projects (AI left out), top Show HN posts, and an "Off the beaten path" section
 - **AI**: new and rising AI / LLM / agent projects
+- Each project has a short plain-English "In plain words" summary written by GitHub Models (free, uses the automatic token). If that is unavailable, a simple "What it is" label is shown.
 - Past weeks: `site/archive/YYYY-MM-DD/`
 
 "Rising" means created in the last 30 days, ranked by stars (an estimate, not real growth).
