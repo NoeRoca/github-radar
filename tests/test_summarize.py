@@ -187,7 +187,7 @@ def test_make_post_gives_up_after_limited_attempts():
 
     with pytest.raises(SourceError):
         summarize.make_post("t", opener=opener, sleep=no_sleep)([{"role": "user", "content": "x"}])
-    assert len(calls) <= 6
+    assert len(calls) <= len(summarize.MODELS) * summarize.ATTEMPTS
 
 
 def test_summarize_stops_early_when_service_is_clearly_down():
