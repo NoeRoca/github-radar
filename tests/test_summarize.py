@@ -1,3 +1,4 @@
+import io
 import json
 import urllib.error
 
@@ -129,28 +130,87 @@ def test_make_post_calls_gemini_with_key_in_header_not_in_address():
     assert seen["body"]["generationConfig"]["responseMimeType"] == "application/json"
 
 
-def test_make_post_tries_next_model_when_first_fails():
-    urls = []
+def http_error(code):
+    return urllib.error.HTTPError("u", code, "err", {}, io.BytesIO(b"{}"))
+
+
+def no_sleep(_):
+    pass
+
+
+def test_make_post_tries_next_model_at_once_when_model_unknown():
+    urls, naps = [], []
 
     def opener(req, timeout):
         urls.append(req.full_url)
         if len(urls) == 1:
-            raise urllib.error.URLError("model not found")
+            raise http_error(404)
         return FakeResp(reply_body("second"))
 
-    assert summarize.make_post("t", opener=opener)([{"role": "user", "content": "x"}]) == "second"
-    assert len(set(urls)) == 2
+    post = summarize.make_post("t", opener=opener, sleep=naps.append)
+    assert post([{"role": "user", "content": "x"}]) == "second"
+    assert len(set(urls)) == 2 and naps == []
+
+
+def test_make_post_retries_same_model_after_busy_error():
+    urls, naps = [], []
+
+    def opener(req, timeout):
+        urls.append(req.full_url)
+        if len(urls) == 1:
+            raise http_error(503)
+        return FakeResp(reply_body("worked"))
+
+    post = summarize.make_post("t", opener=opener, sleep=naps.append)
+    assert post([{"role": "user", "content": "x"}]) == "worked"
+    assert len(set(urls)) == 1 and len(naps) == 1 and naps[0] > 0
+
+
+def test_make_post_timeout_is_retried_too():
+    n = {"i": 0}
+
+    def opener(req, timeout):
+        n["i"] += 1
+        if n["i"] == 1:
+            raise TimeoutError("The read operation timed out")
+        return FakeResp(reply_body("ok"))
+
+    assert summarize.make_post("t", opener=opener, sleep=no_sleep)([{"role": "user", "content": "x"}]) == "ok"
+
+
+def test_make_post_gives_up_after_limited_attempts():
+    calls = []
+
+    def opener(req, timeout):
+        calls.append(1)
+        raise http_error(503)
+
+    with pytest.raises(SourceError):
+        summarize.make_post("t", opener=opener, sleep=no_sleep)([{"role": "user", "content": "x"}])
+    assert len(calls) <= 6
+
+
+def test_summarize_stops_early_when_service_is_clearly_down():
+    calls = []
+
+    def post(messages):
+        calls.append(1)
+        raise SourceError("down")
+
+    out = summarize.summarize([repo(f"a/r{i}") for i in range(100)], post, batch_size=10)
+    assert out == {} and len(calls) == 2
 
 
 @pytest.mark.parametrize("body", [b"OK", b"{}", b'{"candidates": []}'])
 def test_make_post_bad_answers_become_source_error(body):
     with pytest.raises(SourceError):
-        summarize.make_post("t", opener=lambda r, timeout: FakeResp(body))([{"role": "user", "content": "x"}])
+        summarize.make_post("t", opener=lambda r, timeout: FakeResp(body), sleep=no_sleep)(
+            [{"role": "user", "content": "x"}])
 
 
 def test_non_json_answer_shows_what_came_back():
     with pytest.raises(SourceError) as e:
-        summarize.make_post("t", opener=lambda r, timeout: FakeResp(b"Forbidden: no access"))(
+        summarize.make_post("t", opener=lambda r, timeout: FakeResp(b"Forbidden: no access"), sleep=no_sleep)(
             [{"role": "user", "content": "x"}])
     assert "no access" in str(e.value)
 
@@ -160,7 +220,7 @@ def test_error_message_never_contains_the_key():
         raise urllib.error.URLError("boom " + req.full_url)
 
     with pytest.raises(SourceError) as e:
-        summarize.make_post("secret-key", opener=opener)([{"role": "user", "content": "x"}])
+        summarize.make_post("secret-key", opener=opener, sleep=no_sleep)([{"role": "user", "content": "x"}])
     assert "secret-key" not in str(e.value)
 
 
