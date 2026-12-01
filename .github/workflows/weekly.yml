@@ -29,6 +29,7 @@ jobs:
       - name: Build the site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # your free Google key (optional)
         run: python -m radar.run
       - name: Save this week in the archive
         run: |

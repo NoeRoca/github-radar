@@ -74,13 +74,20 @@ def _safe_url(url: str) -> str:
     return url if re.match(r"^https?://", url or "", re.I) else "#"
 
 
-def _project(r) -> str:
+def _kind_line(r, summaries) -> str:
+    if r.name in summaries:
+        return (f'<p class="kind">In plain words: {escape(summaries[r.name])} '
+                '<span class="meta">(AI summary)</span></p>')
+    return f'<p class="kind">What it is: {escape(kind_label(r))}</p>'
+
+
+def _project(r, summaries=None) -> str:
     desc = truncate(r.description) if r.description and r.description.strip() else "No description"
     return (
         '<li class="item">'
         f'<a class="name" href="{escape(_safe_url(r.url), quote=True)}">{escape(r.name)}</a>'
         f"<p>{escape(desc)}</p>"
-        f'<p class="kind">What it is: {escape(kind_label(r))}</p>'
+        f"{_kind_line(r, summaries or {})}"
         f'<div class="meta">★ {r.stars:,} · updated {escape(r.updated)}</div>'
         "</li>"
     )
@@ -101,13 +108,18 @@ def _section(heading: str, items, fmt) -> str:
 
 
 def _body(key, selection, topic_names) -> str:
+    sums = selection.get("summaries", {})
+
+    def project(r):
+        return _project(r, sums)
+
     if key == "index":
-        return "".join(_section(n, selection["topics"].get(n, []), _project) for n in topic_names)
+        return "".join(_section(n, selection["topics"].get(n, []), project) for n in topic_names)
     if key == "discover":
-        return (_section("Top new and rising projects", selection["discover"], _project)
+        return (_section("Top new and rising projects", selection["discover"], project)
                 + _section("Top Show HN posts", selection["hn"], _hn)
-                + _section("Off the beaten path", selection["off_path"], _project))
-    return _section("New and rising AI projects", selection["ai"], _project)
+                + _section("Off the beaten path", selection["off_path"], project))
+    return _section("New and rising AI projects", selection["ai"], project)
 
 
 def _shell(title, heading, body, updated, warnings, root, nav) -> str:
@@ -156,8 +168,8 @@ def render_page(key, selection, topic_names, updated, warnings, root="") -> str:
 
 def render_jargon(updated) -> str:
     body = ("<p>Short, plain-English meanings for words you will see on the other pages. "
-            "Under each project, \"What it is\" is an automatic guess from its tags and text: "
-            "a hint, not a promise.</p><dl>"
+            "Under each project, \"In plain words\" is a short summary written by an AI (it can occasionally be wrong). "
+            "When it is not available, you see \"What it is\" instead: a simple automatic guess.</p><dl>"
             + "".join(f"<dt>{escape(t)}</dt><dd>{escape(d)}</dd>" for t, d in GLOSSARY) + "</dl>")
     nav = "".join(f'<a href="{k}.html">{escape(t)}</a>' for k, t in PAGES) + '<a href="jargon.html" aria-current="page">Jargon</a>'
     return _shell("Jargon", "Jargon, explained", f"<section>{body}</section>", updated, [], "", nav)
