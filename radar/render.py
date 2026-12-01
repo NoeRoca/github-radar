@@ -34,6 +34,7 @@ li.item{background:var(--card);border:1px solid var(--line);border-radius:.7rem;
 li.item a.name{font-weight:600;color:var(--accent);text-decoration:none}
 li.item p{margin:.3rem 0}
 .meta{color:var(--muted);font-size:.85rem}
+.badge{margin:.35rem 0;padding:.35rem .6rem;border-radius:.5rem;background:var(--warn-bg);color:var(--warn-text);font-size:.85rem}
 .kind{color:var(--text);font-size:.9rem}
 .kind::first-line{font-weight:500}
 dl{margin:0}dt{font-weight:600;margin-top:.9rem}dd{margin:.15rem 0 0;color:var(--muted)}
@@ -78,6 +79,10 @@ def _safe_url(url: str) -> str:
     return url if re.match(r"^https?://", url or "", re.I) else "#"
 
 
+def _badges(items) -> str:
+    return "".join(f'<p class="badge">\u26a0 {escape(f)}</p>' for f in items)
+
+
 def _kind_line(r, summaries) -> str:
     if r.name in summaries:
         return (f'<p class="kind">In plain words: {escape(summaries[r.name])} '
@@ -85,13 +90,14 @@ def _kind_line(r, summaries) -> str:
     return f'<p class="kind">What it is: {escape(kind_label(r))}</p>'
 
 
-def _project(r, summaries=None) -> str:
+def _project(r, summaries=None, flag_map=None) -> str:
     desc = truncate(r.description) if r.description and r.description.strip() else "No description"
     return (
         '<li class="item">'
         f'<a class="name" href="{escape(_safe_url(r.url), quote=True)}">{escape(r.name)}</a>'
         f"<p>{escape(desc)}</p>"
         f"{_kind_line(r, summaries or {})}"
+        f"{_badges((flag_map or {}).get(r.name, []))}"
         f'<div class="meta">★ {r.stars:,} · updated {escape(r.updated)}</div>'
         "</li>"
     )
@@ -140,8 +146,10 @@ def _body(key, selection, topic_names) -> str:
         return _foryou(selection, topic_names)
     sums = selection.get("summaries", {})
 
+    flag_map = selection.get("flags", {})
+
     def project(r):
-        return _project(r, sums)
+        return _project(r, sums, flag_map)
 
     if key == "index":
         return "".join(_section(n, selection["topics"].get(n, []), project) for n in topic_names)
@@ -178,7 +186,7 @@ def _shell(title, heading, body, updated, warnings, root, nav) -> str:
 <main>
 {body}
 </main>
-<footer>Estimates only: "rising" means created in the last 30 days, ranked by stars.</footer>
+<footer>Star counts are from Monday morning and keep changing. Estimates only: "rising" means created in the last 30 days, ranked by stars. A \u26a0 badge is a prompt to look closer, not a verdict.</footer>
 <script>if ("serviceWorker" in navigator) {{ navigator.serviceWorker.register("{root}sw.js").catch(function () {{}}); }}</script>
 </body>
 </html>

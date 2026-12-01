@@ -273,3 +273,27 @@ def test_nav_has_for_you_tab_and_it_is_written_and_cached(tmp_path):
     assert (tmp_path / "foryou.html").exists()
     assert (tmp_path / "archive" / "2026-12-01" / "foryou.html").exists()
     assert "foryou.html" in (tmp_path / "sw.js").read_text()
+
+
+# --- warning badges ---------------------------------------------------------
+
+def test_badges_are_shown_for_flagged_projects_and_escaped():
+    sel = selection(discover=[repo("u/d")])
+    sel["flags"] = {"u/d": ["Very new: created 3 days ago", "Unofficial <b>x</b>"]}
+    html = page("discover", sel)
+    assert "Very new: created 3 days ago" in html and 'class="badge"' in html
+    assert "<b>x</b>" not in html
+    assert_well_formed(html)
+
+
+def test_no_badges_when_no_flags():
+    assert 'class="badge"' not in page("discover")
+
+
+def test_every_page_says_star_counts_are_from_monday_morning():
+    for key in ("index", "discover", "ai", "foryou"):
+        assert "Star counts are from" in page(key)
+
+
+def test_jargon_page_explains_the_warning_badges():
+    assert "Warning badges" in render.render_jargon(TODAY)

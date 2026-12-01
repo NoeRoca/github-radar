@@ -46,3 +46,10 @@ def test_long_description_is_shortened():
 def test_has_projects():
     assert foryou.has_projects(sel())
     assert not foryou.has_projects(sel(topics={}, discover=[], off_path=[], ai=[], hn=[]))
+
+
+def test_prompt_includes_warning_flags():
+    s = sel()
+    s["flags"] = {"u/d": ["Very new: created 3 days ago"]}
+    p = foryou.build_prompt(s, ["finance"])
+    assert "Very new: created 3 days ago" in p

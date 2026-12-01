@@ -68,3 +68,12 @@ def test_build_selection_when_a_source_failed():
     s = select.build_selection(None, None, TODAY)
     assert s["discover"] == [] and s["ai"] == [] and s["off_path"] == [] and s["hn"] == []
     assert s["topics"] == {}
+
+
+def test_build_selection_adds_flags_only_for_suspicious_projects():
+    odd = repo("u/odd", 5000)
+    odd.forks = 4000
+    gh = {"rising": [odd, repo("u/fine", 10)], "off_path": [], "topics": {"x": [repo("u/fine", 10)]}}
+    s = select.build_selection(gh, [], TODAY)
+    assert "u/odd" in s["flags"] and any("many copies" in f for f in s["flags"]["u/odd"])
+    assert "u/fine" not in s["flags"]

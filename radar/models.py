@@ -13,6 +13,7 @@ class Repo:
     url: str
     topics: List[str] = field(default_factory=list)
     language: Optional[str] = None
+    forks: int = 0
 
     @classmethod
     def from_github(cls, item: dict) -> "Repo":
@@ -25,6 +26,7 @@ class Repo:
             url=item["html_url"],
             topics=list(item.get("topics") or []),
             language=item.get("language"),
+            forks=int(item.get("forks_count") or 0),
         )
 
 

@@ -44,3 +44,10 @@ def test_repo_reads_language_and_defaults_to_none():
             "pushed_at": "2026-11-28T10:00:00Z", "created_at": "2026-11-01T10:00:00Z", "html_url": "u"}
     assert Repo.from_github({**base, "language": "Python"}).language == "Python"
     assert Repo.from_github(base).language is None
+
+
+def test_repo_reads_forks_and_defaults_to_zero():
+    base = {"full_name": "a/b", "description": "d", "stargazers_count": 1,
+            "pushed_at": "2026-11-28T10:00:00Z", "created_at": "2026-11-01T10:00:00Z", "html_url": "u"}
+    assert Repo.from_github({**base, "forks_count": 77}).forks == 77
+    assert Repo.from_github(base).forks == 0

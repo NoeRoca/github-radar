@@ -2,6 +2,7 @@
 from datetime import date, timedelta
 
 from .classify import is_ai
+from .flags import flags
 
 TOPIC_CAP = 10
 DISCOVER_CAP = 15
@@ -41,10 +42,14 @@ def select_off_path(repos, today: date):
 
 def build_selection(github, hn, today: date) -> dict:
     github = github or {"rising": [], "off_path": [], "topics": {}}
-    return {
+    selection = {
         "topics": select_topics(github["topics"]),
         "discover": select_discover(github["rising"]),
         "off_path": select_off_path(github["off_path"], today),
         "ai": select_ai(github["rising"]),
         "hn": list(hn or []),
     }
+    shown = [r for group in (selection["discover"], selection["ai"], selection["off_path"],
+                             *selection["topics"].values()) for r in group]
+    selection["flags"] = {r.name: f for r in shown if (f := flags(r, today))}
+    return selection

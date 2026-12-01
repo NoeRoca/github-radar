@@ -38,7 +38,9 @@ def build_prompt(selection, topic_names) -> str:
         for r in fresh:
             seen.add(r.name)
             desc = truncate(r.description) if r.description and r.description.strip() else "No description"
-            lines.append(f"- {r.name}: {desc} (stars: {r.stars:,}, updated {r.updated}) {r.url}")
+            note = selection.get("flags", {}).get(r.name)
+            warn = f" [WARNING: {'; '.join(note)}]" if note else ""
+            lines.append(f"- {r.name}: {desc} (stars: {r.stars:,}, updated {r.updated}){warn} {r.url}")
     if selection["hn"]:
         lines.append("\n## Top Show HN posts (people showing off what they built)")
         for p in selection["hn"]:
