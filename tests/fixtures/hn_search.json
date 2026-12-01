@@ -1,0 +1,28 @@
+{
+ "hits": [
+  {
+   "title": "Show HN: Tiny budget app",
+   "url": "https://tiny.example",
+   "points": 50,
+   "objectID": "1"
+  },
+  {
+   "title": "Show HN: Big thing",
+   "url": "https://big.example",
+   "points": 400,
+   "objectID": "2"
+  },
+  {
+   "title": "Show HN: No link post",
+   "url": null,
+   "points": 120,
+   "objectID": "3"
+  },
+  {
+   "title": "Show HN: Zero",
+   "url": "https://zero.example",
+   "points": null,
+   "objectID": "4"
+  }
+ ]
+}

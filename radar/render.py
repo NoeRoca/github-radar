@@ -1,0 +1,199 @@
+"""Turn the selection into static web pages that work as an installable app."""
+import json
+import math
+import re
+import struct
+import zlib
+from datetime import date
+from html import escape
+from pathlib import Path
+
+DESC_LIMIT = 200
+PAGES = [("index", "My topics"), ("discover", "Discover"), ("ai", "AI")]
+EMPTY = "Nothing new this week"
+_DATE_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+CSS = """
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--text:#1a1f29;--muted:#5b6575;--accent:#1f6feb;--line:#e1e5ea;--warn-bg:#fff4ce;--warn-text:#5c4400}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--line:#30363d;--warn-bg:#3a2f0b;--warn-text:#ffe08a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header,main,footer{max-width:46rem;margin:0 auto;padding:0 1rem}
+h1{font-size:1.5rem;margin:1rem 0 .25rem}
+h2{font-size:1.15rem;margin:1.6rem 0 .6rem}
+.updated{color:var(--muted);font-size:.9rem;margin:0 0 .75rem}
+nav{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0 1rem}
+nav a{padding:.45rem .8rem;border:1px solid var(--line);border-radius:2rem;color:var(--text);text-decoration:none;background:var(--card);font-size:.95rem}
+nav a[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#fff}
+.warn{background:var(--warn-bg);color:var(--warn-text);padding:.7rem 1rem;border-radius:.6rem;margin:.5rem 0 1rem}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+li.item{background:var(--card);border:1px solid var(--line);border-radius:.7rem;padding:.75rem .9rem;overflow-wrap:anywhere}
+li.item a.name{font-weight:600;color:var(--accent);text-decoration:none}
+li.item p{margin:.3rem 0}
+.meta{color:var(--muted);font-size:.85rem}
+.empty{color:var(--muted);font-style:italic}
+footer{color:var(--muted);font-size:.8rem;padding-bottom:2rem;margin-top:2rem}
+"""
+
+SW = """const CACHE = "radar-%(date)s";
+const CORE = ["./", "index.html", "discover.html", "ai.html", "manifest.webmanifest", "icon-192.png"];
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});
+"""
+
+
+def truncate(text: str, limit: int = DESC_LIMIT) -> str:
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rstrip() + "…"
+
+
+def _safe_url(url: str) -> str:
+    return url if re.match(r"^https?://", url or "", re.I) else "#"
+
+
+def _project(r) -> str:
+    desc = truncate(r.description) if r.description and r.description.strip() else "No description"
+    return (
+        '<li class="item">'
+        f'<a class="name" href="{escape(_safe_url(r.url), quote=True)}">{escape(r.name)}</a>'
+        f"<p>{escape(desc)}</p>"
+        f'<div class="meta">★ {r.stars:,} · updated {escape(r.updated)}</div>'
+        "</li>"
+    )
+
+
+def _hn(p) -> str:
+    return (
+        '<li class="item">'
+        f'<a class="name" href="{escape(_safe_url(p.url), quote=True)}">{escape(p.title)}</a>'
+        f'<div class="meta">{p.points:,} points</div>'
+        "</li>"
+    )
+
+
+def _section(heading: str, items, fmt) -> str:
+    body = f'<ul class="list">{"".join(fmt(i) for i in items)}</ul>' if items else f'<p class="empty">{EMPTY}</p>'
+    return f"<section><h2>{escape(heading)}</h2>{body}</section>"
+
+
+def _body(key, selection, topic_names) -> str:
+    if key == "index":
+        return "".join(_section(n, selection["topics"].get(n, []), _project) for n in topic_names)
+    if key == "discover":
+        return (_section("Top new and rising projects", selection["discover"], _project)
+                + _section("Top Show HN posts", selection["hn"], _hn)
+                + _section("Off the beaten path", selection["off_path"], _project))
+    return _section("New and rising AI projects", selection["ai"], _project)
+
+
+def _shell(title, heading, body, updated, warnings, root, nav) -> str:
+    banner = "".join(f'<div class="warn" role="alert">⚠ {escape(w)}</div>' for w in warnings)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{escape(title)} · GitHub Radar</title>
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Radar">
+<link rel="manifest" href="{root}manifest.webmanifest">
+<link rel="apple-touch-icon" href="{root}apple-touch-icon.png">
+<link rel="icon" href="{root}icon-192.png">
+<style>{CSS}</style>
+</head>
+<body>
+<header>
+<h1>{escape(heading)}</h1>
+<p class="updated">Last updated: {escape(str(updated))}</p>
+<nav>{nav}</nav>
+{banner}
+</header>
+<main>
+{body}
+</main>
+<footer>Estimates only: "rising" means created in the last 30 days, ranked by stars.</footer>
+<script>if ("serviceWorker" in navigator) {{ navigator.serviceWorker.register("{root}sw.js").catch(function () {{}}); }}</script>
+</body>
+</html>
+"""
+
+
+def render_page(key, selection, topic_names, updated, warnings, root="") -> str:
+    title = dict(PAGES)[key]
+    links = [f'<a href="{k}.html"' + (' aria-current="page"' if k == key else "") + f">{escape(t)}</a>"
+             for k, t in PAGES]
+    if root:
+        links.append(f'<a href="{root}index.html">Latest</a>')
+    links.append(f'<a href="{root}archive/index.html">Archive</a>')
+    return _shell(title, title, _body(key, selection, topic_names), updated, warnings, root, "".join(links))
+
+
+def _png(size: int) -> bytes:
+    bg, fg = (13, 17, 23), (63, 185, 80)
+    rows = []
+    for y in range(size):
+        row = bytearray([0])
+        for x in range(size):
+            d = math.hypot(x - size / 2, y - size / 2) / size
+            on = abs(d - 0.38) < 0.025 or abs(d - 0.22) < 0.025 or d < 0.06
+            row += bytes(fg if on else bg)
+        rows.append(bytes(row))
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
+def _write_archive_index(out: Path, updated) -> None:
+    dirs = sorted((d.name for d in (out / "archive").iterdir() if d.is_dir() and _DATE_DIR.match(d.name)),
+                  reverse=True)
+    items = "".join(f'<li class="item"><a class="name" href="{d}/index.html">{d}</a></li>' for d in dirs)
+    body = f'<ul class="list">{items}</ul>' if items else f'<p class="empty">{EMPTY}</p>'
+    nav = "".join(f'<a href="../{k}.html">{escape(t)}</a>' for k, t in PAGES)
+    (out / "archive" / "index.html").write_text(
+        _shell("Archive", "Past weeks", body, updated, [], "../", nav), encoding="utf-8")
+
+
+def write_site(out_dir, selection, topic_names, today: date, warnings) -> None:
+    out = Path(out_dir)
+    stamp = today.isoformat()
+    archive = out / "archive" / stamp
+    archive.mkdir(parents=True, exist_ok=True)
+    for key, _ in PAGES:
+        (out / f"{key}.html").write_text(
+            render_page(key, selection, topic_names, stamp, warnings), encoding="utf-8")
+        (archive / f"{key}.html").write_text(
+            render_page(key, selection, topic_names, stamp, warnings, root="../../"), encoding="utf-8")
+    manifest = {
+        "name": "GitHub Discovery Radar", "short_name": "Radar", "start_url": "./", "scope": "./",
+        "display": "standalone", "background_color": "#0d1117", "theme_color": "#0d1117",
+        "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}],
+    }
+    (out / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    (out / "sw.js").write_text(SW % {"date": stamp}, encoding="utf-8")
+    for name, size in (("icon-192.png", 192), ("icon-512.png", 512), ("apple-touch-icon.png", 180)):
+        (out / name).write_bytes(_png(size))
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+    _write_archive_index(out, stamp)

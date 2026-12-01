@@ -1,0 +1,70 @@
+{
+ "total_count": 5,
+ "incomplete_results": false,
+ "items": [
+  {
+   "id": 231488,
+   "full_name": "alice/budgetly",
+   "description": "Track your spending",
+   "stargazers_count": 900,
+   "pushed_at": "2026-11-29T09:00:00Z",
+   "created_at": "2026-11-10T08:00:00Z",
+   "html_url": "https://github.com/alice/budgetly",
+   "topics": [
+    "finance"
+   ],
+   "fork": false,
+   "archived": false
+  },
+  {
+   "id": 311015,
+   "full_name": "bob/forked-thing",
+   "description": "A fork",
+   "stargazers_count": 800,
+   "pushed_at": "2026-11-29T09:00:00Z",
+   "created_at": "2026-11-10T08:00:00Z",
+   "html_url": "https://github.com/bob/forked-thing",
+   "topics": [],
+   "fork": true,
+   "archived": false
+  },
+  {
+   "id": 634178,
+   "full_name": "carol/old-archive",
+   "description": "Archived project",
+   "stargazers_count": 700,
+   "pushed_at": "2026-11-29T09:00:00Z",
+   "created_at": "2026-11-10T08:00:00Z",
+   "html_url": "https://github.com/carol/old-archive",
+   "topics": [],
+   "fork": false,
+   "archived": true
+  },
+  {
+   "id": 273543,
+   "full_name": "dave/llm-box",
+   "description": "Run any LLM locally",
+   "stargazers_count": 650,
+   "pushed_at": "2026-11-29T09:00:00Z",
+   "created_at": "2026-11-10T08:00:00Z",
+   "html_url": "https://github.com/dave/llm-box",
+   "topics": [
+    "llm"
+   ],
+   "fork": false,
+   "archived": false
+  },
+  {
+   "id": 695520,
+   "full_name": "erin/nodesc",
+   "description": null,
+   "stargazers_count": 300,
+   "pushed_at": "2026-11-29T09:00:00Z",
+   "created_at": "2026-11-10T08:00:00Z",
+   "html_url": "https://github.com/erin/nodesc",
+   "topics": [],
+   "fork": false,
+   "archived": false
+  }
+ ]
+}

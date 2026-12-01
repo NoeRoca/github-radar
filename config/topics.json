@@ -1,0 +1,6 @@
+{
+  "productivity": ["productivity", "note taking", "task manager", "todo"],
+  "finance": ["personal finance", "budget", "expense tracker", "investing"],
+  "fitness": ["fitness", "workout", "health tracker", "running"],
+  "automation": ["automation", "workflow", "scraper", "self-hosted"]
+}
