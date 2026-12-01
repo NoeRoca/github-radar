@@ -37,3 +37,10 @@ def test_hnpost_without_url_links_to_hn_discussion():
     p = HNPost.from_hit({"title": "Show HN: X", "points": None, "objectID": "99"})
     assert p.points == 0
     assert p.url == "https://news.ycombinator.com/item?id=99"
+
+
+def test_repo_reads_language_and_defaults_to_none():
+    base = {"full_name": "a/b", "description": "d", "stargazers_count": 1,
+            "pushed_at": "2026-11-28T10:00:00Z", "created_at": "2026-11-01T10:00:00Z", "html_url": "u"}
+    assert Repo.from_github({**base, "language": "Python"}).language == "Python"
+    assert Repo.from_github(base).language is None

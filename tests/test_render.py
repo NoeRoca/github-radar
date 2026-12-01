@@ -200,3 +200,31 @@ def test_archive_index_lists_all_weeks_newest_first(tmp_path):
 def test_service_worker_cache_name_changes_with_date(tmp_path):
     render.write_site(tmp_path, selection(), NAMES, TODAY, [])
     assert "2026-12-01" in (tmp_path / "sw.js").read_text()
+
+
+# --- plain-English helpers -----------------------------------------------
+
+def test_each_project_shows_what_kind_of_thing_it_is():
+    html = page("discover", selection(discover=[repo(desc="A fast CLI for notes")]))
+    assert "What it is:" in html and "typing commands" in html
+
+
+def test_every_page_links_to_jargon_page_and_explains_it():
+    for key in ("index", "discover", "ai"):
+        assert 'href="jargon.html"' in page(key)
+    assert 'href="../../jargon.html"' in page(root="../../")
+
+
+def test_jargon_page_lists_every_glossary_term():
+    from radar import explain
+    html = render.render_jargon(TODAY)
+    for term, desc in explain.GLOSSARY:
+        assert term in html
+    assert_well_formed(html)
+    assert "2026-12-01" in html
+
+
+def test_write_site_creates_jargon_page_and_caches_it(tmp_path):
+    render.write_site(tmp_path, selection(), NAMES, TODAY, [])
+    assert (tmp_path / "jargon.html").exists()
+    assert "jargon.html" in (tmp_path / "sw.js").read_text()

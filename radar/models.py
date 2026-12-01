@@ -12,6 +12,7 @@ class Repo:
     created: str  # YYYY-MM-DD
     url: str
     topics: List[str] = field(default_factory=list)
+    language: Optional[str] = None
 
     @classmethod
     def from_github(cls, item: dict) -> "Repo":
@@ -23,6 +24,7 @@ class Repo:
             created=(item.get("created_at") or "")[:10],
             url=item["html_url"],
             topics=list(item.get("topics") or []),
+            language=item.get("language"),
         )
 
 

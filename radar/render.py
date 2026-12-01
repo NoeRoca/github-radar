@@ -8,6 +8,8 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
+from .explain import GLOSSARY, kind_label
+
 DESC_LIMIT = 200
 PAGES = [("index", "My topics"), ("discover", "Discover"), ("ai", "AI")]
 EMPTY = "Nothing new this week"
@@ -31,12 +33,15 @@ li.item{background:var(--card);border:1px solid var(--line);border-radius:.7rem;
 li.item a.name{font-weight:600;color:var(--accent);text-decoration:none}
 li.item p{margin:.3rem 0}
 .meta{color:var(--muted);font-size:.85rem}
+.kind{color:var(--text);font-size:.9rem}
+.kind::first-line{font-weight:500}
+dl{margin:0}dt{font-weight:600;margin-top:.9rem}dd{margin:.15rem 0 0;color:var(--muted)}
 .empty{color:var(--muted);font-style:italic}
 footer{color:var(--muted);font-size:.8rem;padding-bottom:2rem;margin-top:2rem}
 """
 
 SW = """const CACHE = "radar-%(date)s";
-const CORE = ["./", "index.html", "discover.html", "ai.html", "manifest.webmanifest", "icon-192.png"];
+const CORE = ["./", "index.html", "discover.html", "ai.html", "jargon.html", "manifest.webmanifest", "icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -75,6 +80,7 @@ def _project(r) -> str:
         '<li class="item">'
         f'<a class="name" href="{escape(_safe_url(r.url), quote=True)}">{escape(r.name)}</a>'
         f"<p>{escape(desc)}</p>"
+        f'<p class="kind">What it is: {escape(kind_label(r))}</p>'
         f'<div class="meta">★ {r.stars:,} · updated {escape(r.updated)}</div>'
         "</li>"
     )
@@ -141,10 +147,20 @@ def render_page(key, selection, topic_names, updated, warnings, root="") -> str:
     title = dict(PAGES)[key]
     links = [f'<a href="{k}.html"' + (' aria-current="page"' if k == key else "") + f">{escape(t)}</a>"
              for k, t in PAGES]
+    links.append(f'<a href="{root}jargon.html">Jargon</a>')
     if root:
         links.append(f'<a href="{root}index.html">Latest</a>')
     links.append(f'<a href="{root}archive/index.html">Archive</a>')
     return _shell(title, title, _body(key, selection, topic_names), updated, warnings, root, "".join(links))
+
+
+def render_jargon(updated) -> str:
+    body = ("<p>Short, plain-English meanings for words you will see on the other pages. "
+            "Under each project, \"What it is\" is an automatic guess from its tags and text: "
+            "a hint, not a promise.</p><dl>"
+            + "".join(f"<dt>{escape(t)}</dt><dd>{escape(d)}</dd>" for t, d in GLOSSARY) + "</dl>")
+    nav = "".join(f'<a href="{k}.html">{escape(t)}</a>' for k, t in PAGES) + '<a href="jargon.html" aria-current="page">Jargon</a>'
+    return _shell("Jargon", "Jargon, explained", f"<section>{body}</section>", updated, [], "", nav)
 
 
 def _png(size: int) -> bytes:
@@ -170,7 +186,7 @@ def _write_archive_index(out: Path, updated) -> None:
                   reverse=True)
     items = "".join(f'<li class="item"><a class="name" href="{d}/index.html">{d}</a></li>' for d in dirs)
     body = f'<ul class="list">{items}</ul>' if items else f'<p class="empty">{EMPTY}</p>'
-    nav = "".join(f'<a href="../{k}.html">{escape(t)}</a>' for k, t in PAGES)
+    nav = "".join(f'<a href="../{k}.html">{escape(t)}</a>' for k, t in PAGES) + '<a href="../jargon.html">Jargon</a>'
     (out / "archive" / "index.html").write_text(
         _shell("Archive", "Past weeks", body, updated, [], "../", nav), encoding="utf-8")
 
@@ -185,6 +201,7 @@ def write_site(out_dir, selection, topic_names, today: date, warnings) -> None:
             render_page(key, selection, topic_names, stamp, warnings), encoding="utf-8")
         (archive / f"{key}.html").write_text(
             render_page(key, selection, topic_names, stamp, warnings, root="../../"), encoding="utf-8")
+    (out / "jargon.html").write_text(render_jargon(stamp), encoding="utf-8")
     manifest = {
         "name": "GitHub Discovery Radar", "short_name": "Radar", "start_url": "./", "scope": "./",
         "display": "standalone", "background_color": "#0d1117", "theme_color": "#0d1117",
