@@ -139,3 +139,11 @@ def test_make_post_tries_next_model_when_first_fails():
 def test_make_post_bad_answers_become_source_error(body):
     with pytest.raises(SourceError):
         summarize.make_post("t", opener=lambda r, timeout: FakeResp(body))([{"role": "user", "content": "x"}])
+
+
+def test_failure_reason_is_printed_for_the_job_log(capsys):
+    def post(messages):
+        raise SourceError("HTTP 403 no access to models")
+
+    summarize.summarize([repo("a/one")], post)
+    assert "403" in capsys.readouterr().err

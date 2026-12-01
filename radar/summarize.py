@@ -1,6 +1,7 @@
 """Plain-English summaries written by GitHub Models (free, uses the automatic GITHUB_TOKEN)."""
 import json
 import re
+import sys
 import urllib.error
 import urllib.request
 from typing import Callable, Dict, List
@@ -34,6 +35,8 @@ def make_post(token: str, opener=urllib.request.urlopen, timeout: int = 90) -> C
                 with opener(req, timeout=timeout) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 return data["choices"][0]["message"]["content"]
+            except urllib.error.HTTPError as exc:
+                last = f"HTTP {exc.code} {exc.read()[:200]!r}"
             except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as exc:
                 last = exc
         raise SourceError(f"GitHub Models did not answer: {last}")
@@ -72,6 +75,7 @@ def summarize(repos: List, post: Callable[[list], str], batch_size: int = 15) ->
                     {"role": "user", "content": json.dumps(items, ensure_ascii=False)}]
         try:
             result.update(_parse(post(messages), {r.name for r in batch}))
-        except Exception:  # a failed batch just means fewer summaries
+        except Exception as exc:  # a failed batch just means fewer summaries
+            print(f"AI summary batch failed: {exc}", file=sys.stderr)
             continue
     return result
