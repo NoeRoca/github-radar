@@ -35,7 +35,7 @@ def make_post(key: str, opener=urllib.request.urlopen, timeout: int = 60, sleep=
             "contents": [{"role": "user", "parts": [{"text": user}]}],
             "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
         }).encode()
-        last = None
+        problems = []
         for model in MODELS:
             for attempt in range(ATTEMPTS):
                 req = urllib.request.Request(URL.format(model=model), data=body, method="POST", headers={
@@ -48,17 +48,20 @@ def make_post(key: str, opener=urllib.request.urlopen, timeout: int = 60, sleep=
                         return json.loads(raw)["candidates"][0]["content"]["parts"][0]["text"]
                     except (ValueError, KeyError, IndexError, TypeError):
                         last = f"unexpected answer: {raw[:200]!r}"
+                        problems.append(f"{model}: {last}")
                 except urllib.error.HTTPError as exc:
                     last = f"HTTP {exc.code} {exc.read()[:200]!r}"
+                    problems.append(f"{model}: {last}")
                     retry = exc.code in RETRY_CODES
                 except (urllib.error.URLError, OSError, ValueError) as exc:  # includes timeouts
                     last = str(exc).replace(key, "***")
+                    problems.append(f"{model}: {last}")
                     retry = True
                 if not retry:
                     break
                 if attempt < ATTEMPTS - 1:
                     sleep(WAIT_SECONDS)
-        raise SourceError(f"Gemini did not answer: {last}")
+        raise SourceError("Gemini did not answer: " + " | ".join(problems))
 
     return post
 

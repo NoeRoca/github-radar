@@ -230,3 +230,14 @@ def test_failure_reason_is_printed_for_the_job_log(capsys):
 
     summarize.summarize([repo("a/one")], post)
     assert "403" in capsys.readouterr().err
+
+
+def test_error_lists_what_every_model_said():
+    def opener(req, timeout):
+        if "flash-lite" in req.full_url:
+            raise http_error(429)
+        raise http_error(404)
+
+    with pytest.raises(SourceError) as e:
+        summarize.make_post("t", opener=opener, sleep=no_sleep)([{"role": "user", "content": "x"}])
+    assert "flash-lite" in str(e.value) and "429" in str(e.value) and "404" in str(e.value)
