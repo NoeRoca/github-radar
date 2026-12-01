@@ -74,20 +74,13 @@ def _safe_url(url: str) -> str:
     return url if re.match(r"^https?://", url or "", re.I) else "#"
 
 
-def _kind_line(r, summaries) -> str:
-    if r.name in summaries:
-        return (f'<p class="kind">In plain words: {escape(summaries[r.name])} '
-                '<span class="meta">(AI summary)</span></p>')
-    return f'<p class="kind">What it is: {escape(kind_label(r))}</p>'
-
-
-def _project(r, summaries=None) -> str:
+def _project(r) -> str:
     desc = truncate(r.description) if r.description and r.description.strip() else "No description"
     return (
         '<li class="item">'
         f'<a class="name" href="{escape(_safe_url(r.url), quote=True)}">{escape(r.name)}</a>'
         f"<p>{escape(desc)}</p>"
-        f"{_kind_line(r, summaries or {})}"
+        f'<p class="kind">What it is: {escape(kind_label(r))}</p>'
         f'<div class="meta">★ {r.stars:,} · updated {escape(r.updated)}</div>'
         "</li>"
     )
@@ -108,18 +101,13 @@ def _section(heading: str, items, fmt) -> str:
 
 
 def _body(key, selection, topic_names) -> str:
-    sums = selection.get("summaries", {})
-
-    def project(r):
-        return _project(r, sums)
-
     if key == "index":
-        return "".join(_section(n, selection["topics"].get(n, []), project) for n in topic_names)
+        return "".join(_section(n, selection["topics"].get(n, []), _project) for n in topic_names)
     if key == "discover":
-        return (_section("Top new and rising projects", selection["discover"], project)
+        return (_section("Top new and rising projects", selection["discover"], _project)
                 + _section("Top Show HN posts", selection["hn"], _hn)
-                + _section("Off the beaten path", selection["off_path"], project))
-    return _section("New and rising AI projects", selection["ai"], project)
+                + _section("Off the beaten path", selection["off_path"], _project))
+    return _section("New and rising AI projects", selection["ai"], _project)
 
 
 def _shell(title, heading, body, updated, warnings, root, nav) -> str:

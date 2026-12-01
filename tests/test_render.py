@@ -228,18 +228,3 @@ def test_write_site_creates_jargon_page_and_caches_it(tmp_path):
     render.write_site(tmp_path, selection(), NAMES, TODAY, [])
     assert (tmp_path / "jargon.html").exists()
     assert "jargon.html" in (tmp_path / "sw.js").read_text()
-
-
-def test_ai_summary_replaces_label_when_available():
-    sel = selection(discover=[repo("u/d", "A fast CLI")])
-    sel["summaries"] = {"u/d": "Lets you jot notes <b>quickly</b>."}
-    html = page("discover", sel)
-    assert "In plain words:" in html and "Lets you jot notes" in html and "AI summary" in html
-    assert "<b>quickly</b>" not in html
-    assert "typing commands" not in html
-
-
-def test_label_used_when_no_summary_for_that_project():
-    sel = selection(discover=[repo("u/d", "A fast CLI")])
-    sel["summaries"] = {"u/other": "x"}
-    assert "What it is:" in page("discover", sel)

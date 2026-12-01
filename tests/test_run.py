@@ -91,29 +91,3 @@ def test_main_success_returns_zero(tmp_path, monkeypatch):
     monkeypatch.setattr(run, "make_fetcher", lambda token=None: fetch_ok)
     assert run.main(["--out", str(tmp_path / "site")]) == 0
     assert (tmp_path / "site" / "index.html").exists()
-
-
-def test_build_adds_ai_summaries_to_pages(tmp_path):
-    run.build(tmp_path / "site", TOPICS, NOW, fetch_ok,
-              summarize_fn=lambda repos: {r.name: "Plain words for " + r.name for r in repos})
-    html = (tmp_path / "site" / "discover.html").read_text()
-    assert "Plain words for alice/budgetly" in html and 'role="alert"' not in html
-
-
-def test_build_warns_but_still_builds_when_summaries_unavailable(tmp_path):
-    run.build(tmp_path / "site", TOPICS, NOW, fetch_ok, summarize_fn=lambda repos: {})
-    html = (tmp_path / "site" / "discover.html").read_text()
-    assert 'role="alert"' in html and "AI summaries" in html and "What it is:" in html
-
-
-def test_build_survives_summary_function_crashing(tmp_path):
-    def boom(repos):
-        raise RuntimeError("surprise")
-
-    run.build(tmp_path / "site", TOPICS, NOW, fetch_ok, summarize_fn=boom)
-    assert "AI summaries" in (tmp_path / "site" / "index.html").read_text()
-
-
-def test_build_without_summarizer_shows_no_warning(tmp_path):
-    run.build(tmp_path / "site", TOPICS, NOW, fetch_ok)
-    assert 'role="alert"' not in (tmp_path / "site" / "index.html").read_text()

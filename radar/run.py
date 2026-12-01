@@ -8,7 +8,6 @@ from pathlib import Path
 
 from .render import write_site
 from .select import build_selection
-from .summarize import make_post, summarize
 from .sources import SourceError, fetch_github, fetch_hn, make_fetcher
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +25,7 @@ def load_topics(path) -> dict:
     return data
 
 
-def build(out_dir, topics: dict, now: datetime, fetch, summarize_fn=None) -> list:
+def build(out_dir, topics: dict, now: datetime, fetch) -> list:
     """Fetch everything first; write files only if at least one source worked."""
     today = now.date()
     warnings, github, hn = [], None, None
@@ -40,18 +39,7 @@ def build(out_dir, topics: dict, now: datetime, fetch, summarize_fn=None) -> lis
         warnings.append(f"Hacker News data could not be loaded this week ({exc}). Show HN posts are missing.")
     if github is None and hn is None:
         raise BothSourcesFailed("; ".join(warnings))
-    selection = build_selection(github, hn, today)
-    if summarize_fn:
-        repos = [r for group in (selection["discover"], selection["ai"], selection["off_path"],
-                                 *selection["topics"].values()) for r in group]
-        try:
-            summaries = summarize_fn(repos)
-        except Exception:
-            summaries = {}
-        if repos and not summaries:
-            warnings.append("AI summaries were not available this week, so simple labels are shown instead.")
-        selection["summaries"] = summaries
-    write_site(out_dir, selection, list(topics), today, warnings)
+    write_site(out_dir, build_selection(github, hn, today), list(topics), today, warnings)
     return warnings
 
 
@@ -62,10 +50,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         topics = load_topics(args.topics)
-        token = os.environ.get("GITHUB_TOKEN")
-        fetch = make_fetcher(token)
-        summarize_fn = (lambda repos: summarize(repos, make_post(token))) if token else None
-        warnings = build(args.out, topics, datetime.now(timezone.utc), fetch, summarize_fn)
+        fetch = make_fetcher(os.environ.get("GITHUB_TOKEN"))
+        warnings = build(args.out, topics, datetime.now(timezone.utc), fetch)
     except BothSourcesFailed as exc:
         print(f"ERROR: both data sources failed, nothing was changed. {exc}", file=sys.stderr)
         return 1
