@@ -33,8 +33,11 @@ def make_post(token: str, opener=urllib.request.urlopen, timeout: int = 90) -> C
                 "User-Agent": "github-radar"})
             try:
                 with opener(req, timeout=timeout) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
-                return data["choices"][0]["message"]["content"]
+                    raw = resp.read().decode("utf-8", "replace")
+                try:
+                    return json.loads(raw)["choices"][0]["message"]["content"]
+                except (ValueError, KeyError, IndexError, TypeError):
+                    last = f"unexpected answer: {raw[:200]!r}"
             except urllib.error.HTTPError as exc:
                 last = f"HTTP {exc.code} {exc.read()[:200]!r}"
             except (urllib.error.URLError, OSError, ValueError, KeyError, IndexError, TypeError) as exc:

@@ -147,3 +147,10 @@ def test_failure_reason_is_printed_for_the_job_log(capsys):
 
     summarize.summarize([repo("a/one")], post)
     assert "403" in capsys.readouterr().err
+
+
+def test_non_json_answer_shows_what_came_back():
+    with pytest.raises(SourceError) as e:
+        summarize.make_post("t", opener=lambda r, timeout: FakeResp(b"Forbidden: no models access"))(
+            [{"role": "user", "content": "x"}])
+    assert "no models access" in str(e.value)
