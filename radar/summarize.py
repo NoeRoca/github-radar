@@ -10,7 +10,7 @@ from typing import Callable, Dict, List
 from .sources import SourceError
 
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
+MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
 ATTEMPTS = 2          # tries per model when Google says "busy"
 WAIT_SECONDS = 8      # pause before retrying
 RETRY_CODES = {429, 500, 502, 503, 504}
