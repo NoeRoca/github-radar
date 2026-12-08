@@ -1,6 +1,6 @@
 {
-  "productivity": ["productivity", "note taking", "task manager", "todo"],
-  "finance": ["personal finance", "budget", "expense tracker", "investing"],
-  "fitness": ["fitness", "workout", "health tracker", "running"],
-  "automation": ["automation", "workflow", "scraper", "self-hosted"]
+  "productivity": ["productivity app", "note taking app", "todo list app", "task management app"],
+  "finance": ["personal finance", "budget tracker", "expense tracker", "portfolio tracker"],
+  "fitness": ["fitness", "workout", "health tracker", "running tracker", "exercise tracker"],
+  "automation": ["home automation", "workflow automation", "web scraper", "no-code automation"]
 }
