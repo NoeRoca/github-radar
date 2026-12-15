@@ -14,6 +14,7 @@ class Repo:
     topics: List[str] = field(default_factory=list)
     language: Optional[str] = None
     forks: int = 0
+    gained: Optional[int] = None  # stars gained this week (Trending page only)
 
     @classmethod
     def from_github(cls, item: dict) -> "Repo":

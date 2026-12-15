@@ -8,6 +8,7 @@ It installs like an app on iPhone and Mac. No server, no paid service, no extra 
 - **AI**: new and rising AI / LLM / agent projects
 - Each project has a short plain-English "In plain words" summary written by Google Gemini (free tier, needs the `GEMINI_API_KEY` secret in Settings > Secrets and variables > Actions). If that is unavailable, a simple "What it is" label is shown.
 - **Top of the week**: the 15 biggest projects created in the last 7 days (AI and non-AI mixed), ranked by stars
+- **Trending**: GitHub's own Trending page (most stars gained this week, includes older projects). There is no official feed, so the page is read directly; if it changes, the tab shows a warning instead of breaking the build
 - Past weeks: `site/archive/YYYY-MM-DD/`
 
 "Rising" means created in the last 30 days, ranked by stars (an estimate, not real growth).

@@ -72,3 +72,31 @@ def test_prompt_drops_very_new_for_top_of_week_items_only():
     p = foryou.build_prompt(s, ["finance"])
     assert "created 2 days ago" not in p
     assert "created 5 days ago" in p and "Unusually many copies" in p
+
+
+def test_prompt_lists_trending_with_weekly_gain():
+    t = repo("u/t", "Hot thing", 40817)
+    t.gained = 4998
+    p = foryou.build_prompt(sel(trending=[t]), ["finance"])
+    assert "Trending on GitHub this week" in p and "u/t" in p
+    assert "40,817" in p and "+4,998" in p
+
+
+def test_prompt_shows_weekly_gain_even_if_project_was_listed_in_an_earlier_group():
+    t = repo("u/d", "Great thing", 1234)
+    t.gained = 777
+    p = foryou.build_prompt(sel(trending=[t]), ["finance"])
+    assert p.count("https://github.com/u/d") == 1 and "+777" in p
+
+
+def test_prompt_without_updated_date_does_not_print_an_empty_one():
+    t = repo("u/t", "Hot thing", 10)
+    t.gained = 5
+    t.updated = ""
+    line = [l for l in foryou.build_prompt(sel(trending=[t]), ["finance"]).splitlines() if "u/t" in l][0]
+    assert "updated" not in line
+
+
+def test_has_projects_counts_trending():
+    assert foryou.has_projects(sel(topics={}, discover=[], off_path=[], ai=[], hn=[],
+                                   trending=[repo("u/t")]))

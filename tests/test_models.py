@@ -51,3 +51,8 @@ def test_repo_reads_forks_and_defaults_to_zero():
             "pushed_at": "2026-11-28T10:00:00Z", "created_at": "2026-11-01T10:00:00Z", "html_url": "u"}
     assert Repo.from_github({**base, "forks_count": 77}).forks == 77
     assert Repo.from_github(base).forks == 0
+
+
+def test_repo_gained_defaults_to_none():
+    r = Repo(name="a/b", description=None, stars=1, updated="", created="", url="u")
+    assert r.gained is None

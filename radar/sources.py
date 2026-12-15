@@ -31,6 +31,19 @@ def make_fetcher(token: Optional[str] = None, opener=urllib.request.urlopen, tim
     return fetch
 
 
+def make_text_fetcher(opener=urllib.request.urlopen, timeout: int = 30) -> Callable[[str], str]:
+    """Reads a web page as text. Never sends any token."""
+    def fetch(url: str) -> str:
+        req = urllib.request.Request(url, headers={"Accept": "text/html", "User-Agent": "github-radar"})
+        try:
+            with opener(req, timeout=timeout) as resp:
+                return resp.read().decode("utf-8", "replace")
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            raise SourceError(f"Could not read {url.split('?')[0]}: {exc}") from exc
+
+    return fetch
+
+
 def build_query(keywords: Optional[List[str]] = None, created_after: Optional[date] = None,
                 pushed_after: Optional[date] = None, stars: Optional[str] = None) -> str:
     parts = []

@@ -48,12 +48,12 @@ def select_top_week(repos, today: date):
 
 
 def shown_repos(selection) -> list:
-    groups = (selection["top_week"], selection["discover"], selection["ai"], selection["off_path"],
+    groups = (selection["top_week"], selection.get("trending", []), selection["discover"], selection["ai"], selection["off_path"],
               *selection["topics"].values())
     return [r for group in groups for r in group]
 
 
-def build_selection(github, hn, today: date) -> dict:
+def build_selection(github, hn, today: date, trending=None) -> dict:
     github = github or {"rising": [], "off_path": [], "topics": {}}
     selection = {
         "topics": select_topics(github["topics"]),
@@ -61,6 +61,7 @@ def build_selection(github, hn, today: date) -> dict:
         "off_path": select_off_path(github["off_path"], today),
         "ai": select_ai(github["rising"]),
         "top_week": select_top_week(github.get("week", []), today),
+        "trending": list(trending or []),
         "hn": list(hn or []),
     }
     selection["flags"] = {r.name: f for r in shown_repos(selection) if (f := flags(r, today))}

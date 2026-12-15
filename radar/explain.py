@@ -55,6 +55,7 @@ def kind_label(repo) -> str:
 GLOSSARY = [
     ("Repository", "A project's home on GitHub: its files, its history and its page. People often say \"repo\"."),
     ("Warning badges", "A \u26a0 note under a project when something looks unusual: a very high number of copies (forks) compared with stars, a project created in the last 14 days, or wording like \"unofficial\" or \"VIP\". It is a reason to look closer, not proof of a problem."),
+    ("Trending", "GitHub\u2019s own list of projects that gained the most stars recently. Unlike \"Top of the week\", it also includes older projects that suddenly became popular. \"+1,200 stars this week\" is how many new stars it got."),
     ("Stars", "Like bookmarks or likes. More stars usually means more people find the project interesting."),
     ("Open source", "The code is public and free to look at, and usually free to use and copy."),
     ("Rising", "On this page, a project created in the last 30 days, ranked by stars. It is an estimate of buzz, not proof of quality."),

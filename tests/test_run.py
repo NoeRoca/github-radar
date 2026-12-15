@@ -142,3 +142,58 @@ def test_build_writes_top_of_the_week_page_with_summaries(tmp_path):
     html = (tmp_path / "site" / "topweek.html").read_text()
     assert "alice/budgetly" in html and "dave/llm-box" in html
     assert "Plain words for dave/llm-box" in html
+
+
+TRENDING_HTML = (FIX / "github_trending.html").read_text(encoding="utf-8")
+
+
+def text_ok(url):
+    return TRENDING_HTML
+
+
+def text_down(url):
+    raise SourceError("trending down")
+
+
+def test_build_writes_trending_page_with_gain(tmp_path):
+    run.build(tmp_path / "site", TOPICS, NOW, fetch_ok, fetch_text=text_ok)
+    html = (tmp_path / "site" / "trending.html").read_text()
+    assert "mksglu/context-mode" in html and "4,998" in html and 'role="alert"' not in html
+
+
+def test_build_gets_summaries_for_trending_too(tmp_path):
+    run.build(tmp_path / "site", TOPICS, NOW, fetch_ok, fetch_text=text_ok,
+              summarize_fn=lambda repos: {r.name: "Plain words for " + r.name for r in repos})
+    assert "Plain words for mksglu/context-mode" in (tmp_path / "site" / "trending.html").read_text()
+
+
+def test_build_when_trending_fails_still_builds_with_banner(tmp_path):
+    run.build(tmp_path / "site", TOPICS, NOW, fetch_ok, fetch_text=text_down)
+    assert "Trending" in (tmp_path / "site" / "index.html").read_text()
+    html = (tmp_path / "site" / "trending.html").read_text()
+    assert 'role="alert"' in html and "GitHub Trending" in html and "Nothing new this week" in html
+    assert "alice/budgetly" in (tmp_path / "site" / "discover.html").read_text()
+
+
+def test_trending_alone_does_not_rescue_a_build_when_both_main_sources_fail(tmp_path):
+    with pytest.raises(run.BothSourcesFailed):
+        run.build(tmp_path / "site", TOPICS, NOW, fetch_all_down, fetch_text=text_ok)
+    assert not (tmp_path / "site").exists()
+
+
+def test_build_without_text_fetcher_skips_trending_quietly(tmp_path):
+    run.build(tmp_path / "site", TOPICS, NOW, fetch_ok)
+    html = (tmp_path / "site" / "trending.html").read_text()
+    assert "Nothing new this week" in html and 'role="alert"' not in html
+
+
+def test_main_reads_trending_with_a_text_fetcher(tmp_path, monkeypatch):
+    monkeypatch.setattr(run, "make_fetcher", lambda token=None: fetch_ok)
+    monkeypatch.setattr(run, "make_text_fetcher", lambda: text_ok)
+    assert run.main(["--out", str(tmp_path / "site")]) == 0
+    assert "mksglu/context-mode" in (tmp_path / "site" / "trending.html").read_text()
+
+
+@pytest.fixture(autouse=True)
+def no_real_trending_download(monkeypatch):
+    monkeypatch.setattr(run, "make_text_fetcher", lambda: (lambda url: TRENDING_HTML))

@@ -14,7 +14,7 @@ from .foryou import build_prompt, has_projects
 
 DESC_LIMIT = 200
 PAGES = [("index", "My topics"), ("discover", "Discover"), ("ai", "AI"), ("topweek", "Top of the week"),
-         ("foryou", "For you")]
+         ("trending", "Trending"), ("foryou", "For you")]
 EMPTY = "Nothing new this week"
 _DATE_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -48,7 +48,7 @@ footer{color:var(--muted);font-size:.8rem;padding-bottom:2rem;margin-top:2rem}
 """
 
 SW = """const CACHE = "radar-%(date)s";
-const CORE = ["./", "index.html", "discover.html", "ai.html", "topweek.html", "foryou.html", "jargon.html", "manifest.webmanifest", "icon-192.png"];
+const CORE = ["./", "index.html", "discover.html", "ai.html", "topweek.html", "trending.html", "foryou.html", "jargon.html", "manifest.webmanifest", "icon-192.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -81,6 +81,13 @@ def _safe_url(url: str) -> str:
     return url if re.match(r"^https?://", url or "", re.I) else "#"
 
 
+def _meta(r) -> str:
+    if r.gained is not None:
+        updated = f" · updated {escape(r.updated)}" if r.updated else ""
+        return f"★ {r.stars:,} · +{r.gained:,} stars this week{updated}"
+    return f"★ {r.stars:,} · updated {escape(r.updated)}"
+
+
 def _badges(items) -> str:
     return "".join(f'<p class="badge">\u26a0 {escape(f)}</p>' for f in items)
 
@@ -100,7 +107,7 @@ def _project(r, summaries=None, flag_map=None) -> str:
         f"<p>{escape(desc)}</p>"
         f"{_kind_line(r, summaries or {})}"
         f"{_badges((flag_map or {}).get(r.name, []))}"
-        f'<div class="meta">★ {r.stars:,} · updated {escape(r.updated)}</div>'
+        f'<div class="meta">{_meta(r)}</div>'
         "</li>"
     )
 
@@ -159,6 +166,10 @@ def _body(key, selection, topic_names) -> str:
         return (_section("Top new and rising projects", selection["discover"], project)
                 + _section("Top Show HN posts", selection["hn"], _hn)
                 + _section("Off the beaten path", selection["off_path"], project))
+    if key == "trending":
+        return ("<p>GitHub's own Trending list: the projects gaining the most stars this week, including "
+                "older ones. Each shows its total stars and the stars it gained this week.</p>"
+                + _section("Trending on GitHub this week", selection.get("trending", []), project))
     if key == "topweek":
         week_flags = {n: drop_very_new(f) for n, f in flag_map.items()}
 

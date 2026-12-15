@@ -340,3 +340,44 @@ def test_top_week_tab_shows_no_badge_box_when_only_very_new():
     sel = selection(top_week=[repo("u/hit")])
     sel["flags"] = {"u/hit": ["Very new: created 2 days ago"]}
     assert 'class="badge"' not in page("topweek", sel)
+
+
+# --- Trending tab ------------------------------------------------------------
+
+def trending_repo(name="u/t", gained=4998, stars=40817):
+    r = repo(name, "Hot thing", stars)
+    r.gained = gained
+    r.updated = ""
+    return r
+
+
+def test_trending_page_shows_gain_total_and_explains_itself():
+    html = page("trending", selection(trending=[trending_repo()]))
+    assert "u/t" in html and "Hot thing" in html and "40,817" in html and "4,998" in html
+    assert "stars this week" in html and "Trending" in html
+    assert "updated" not in html.split("u/t", 1)[1].split("</li>")[0]
+    assert 'href="trending.html"' in page("index")
+    assert_well_formed(html)
+
+
+def test_trending_page_empty_says_nothing_new():
+    assert "Nothing new this week" in page("trending", selection(trending=[]))
+
+
+def test_trending_shows_summary_and_badges():
+    sel = selection(trending=[trending_repo()])
+    sel["summaries"] = {"u/t": "Does a useful thing."}
+    sel["flags"] = {"u/t": ["Unusually many copies: 9 copies (forks) for 10 stars"]}
+    html = page("trending", sel)
+    assert "Does a useful thing." in html and "Unusually many copies" in html
+
+
+def test_trending_written_cached_and_archived(tmp_path):
+    render.write_site(tmp_path, selection(trending=[trending_repo()]), NAMES, TODAY, [])
+    assert (tmp_path / "trending.html").exists()
+    assert (tmp_path / "archive" / "2026-12-01" / "trending.html").exists()
+    assert "trending.html" in (tmp_path / "sw.js").read_text()
+
+
+def test_jargon_page_explains_trending():
+    assert "Trending" in render.render_jargon(TODAY)

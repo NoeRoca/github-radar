@@ -111,3 +111,19 @@ def test_build_selection_without_week_data_gives_empty_top_week():
     s = select.build_selection({"rising": [], "off_path": [], "topics": {}}, [], TODAY)
     assert s["top_week"] == []
     assert select.build_selection(None, None, TODAY)["top_week"] == []
+
+
+def test_build_selection_carries_trending_and_flags_it():
+    t = repo("u/t", 900, created="")
+    t.gained = 300
+    t.forks = 800
+    s = select.build_selection(None, None, TODAY, trending=[t])
+    assert [r.name for r in s["trending"]] == ["u/t"]
+    assert "u/t" in s["flags"]          # many copies still flagged
+    assert select.build_selection(None, None, TODAY)["trending"] == []
+
+
+def test_shown_repos_includes_trending():
+    t = repo("u/t", 5, created="")
+    s = select.build_selection(None, None, TODAY, trending=[t])
+    assert t in select.shown_repos(s)

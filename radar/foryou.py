@@ -15,6 +15,7 @@ Here is the list:
 
 def _groups(selection, topic_names):
     yield "Top new projects of the week (created in the last 7 days, AI included)", selection.get("top_week", [])
+    yield "Trending on GitHub this week (most stars gained, includes older projects)", selection.get("trending", [])
     yield "New and rising projects", selection["discover"]
     yield "New and rising AI projects", selection["ai"]
     yield "Off the beaten path (small, young projects)", selection["off_path"]
@@ -23,7 +24,7 @@ def _groups(selection, topic_names):
 
 
 def has_projects(selection) -> bool:
-    return bool(selection.get("top_week") or selection["discover"] or selection["ai"] or selection["off_path"] or selection["hn"]
+    return bool(selection.get("top_week") or selection.get("trending") or selection["discover"] or selection["ai"] or selection["off_path"] or selection["hn"]
                 or any(selection["topics"].values()))
 
 
@@ -33,6 +34,7 @@ def build_prompt(selection, topic_names) -> str:
     from .flags import drop_very_new
 
     top_names = {r.name for r in selection.get("top_week", [])}
+    gains = {r.name: r.gained for r in selection.get("trending", []) if r.gained is not None}
     lines, seen = [PROMPT], set()
     for title, repos in _groups(selection, topic_names):
         fresh = [r for r in repos if r.name not in seen]
@@ -46,7 +48,12 @@ def build_prompt(selection, topic_names) -> str:
             if r.name in top_names:
                 note = drop_very_new(note)
             warn = f" [WARNING: {'; '.join(note)}]" if note else ""
-            lines.append(f"- {r.name}: {desc} (stars: {r.stars:,}, updated {r.updated}){warn} {r.url}")
+            facts = [f"stars: {r.stars:,}"]
+            if r.name in gains:
+                facts.append(f"+{gains[r.name]:,} stars this week")
+            if r.updated:
+                facts.append(f"updated {r.updated}")
+            lines.append(f"- {r.name}: {desc} ({', '.join(facts)}){warn} {r.url}")
     if selection["hn"]:
         lines.append("\n## Top Show HN posts (people showing off what they built)")
         for p in selection["hn"]:
