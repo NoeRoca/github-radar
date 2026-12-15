@@ -60,3 +60,10 @@ def test_partial_words_are_not_flagged(desc):
 def test_several_flags_together():
     out = flags.flags(make(stars=12535, forks=9386, created="2026-11-25", desc="Unofficial app"), TODAY)
     assert len(out) == 3
+
+
+def test_drop_very_new_removes_only_that_badge():
+    items = ["Very new: created 3 days ago", "Unusually many copies: 5 copies (forks) for 9 stars"]
+    assert flags.drop_very_new(items) == [items[1]]
+    assert flags.drop_very_new(["Very new: created today"]) == []
+    assert flags.drop_very_new([]) == []

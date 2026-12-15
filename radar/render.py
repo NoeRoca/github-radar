@@ -9,6 +9,7 @@ from html import escape
 from pathlib import Path
 
 from .explain import GLOSSARY, kind_label
+from .flags import drop_very_new
 from .foryou import build_prompt, has_projects
 
 DESC_LIMIT = 200
@@ -159,9 +160,14 @@ def _body(key, selection, topic_names) -> str:
                 + _section("Top Show HN posts", selection["hn"], _hn)
                 + _section("Off the beaten path", selection["off_path"], project))
     if key == "topweek":
+        week_flags = {n: drop_very_new(f) for n, f in flag_map.items()}
+
+        def week_project(r):
+            return _project(r, sums, week_flags)
+
         return ("<p>The newest big hits: projects created in the last 7 days, ranked by stars. "
                 "AI and non-AI projects are mixed together.</p>"
-                + _section("Top new projects of the week", selection.get("top_week", []), project))
+                + _section("Top new projects of the week", selection.get("top_week", []), week_project))
     return _section("New and rising AI projects", selection["ai"], project)
 
 

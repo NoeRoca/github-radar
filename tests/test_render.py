@@ -316,9 +316,9 @@ def test_top_week_page_empty_says_nothing_new():
 def test_top_week_shows_summary_and_badges():
     sel = selection(top_week=[repo("u/hit")])
     sel["summaries"] = {"u/hit": "Does a useful thing."}
-    sel["flags"] = {"u/hit": ["Very new: created 2 days ago"]}
+    sel["flags"] = {"u/hit": ["Unusually many copies: 9 copies (forks) for 10 stars"]}
     html = page("topweek", sel)
-    assert "Does a useful thing." in html and "Very new: created 2 days ago" in html
+    assert "Does a useful thing." in html and "Unusually many copies" in html
 
 
 def test_top_week_written_cached_and_archived(tmp_path):
@@ -326,3 +326,17 @@ def test_top_week_written_cached_and_archived(tmp_path):
     assert (tmp_path / "topweek.html").exists()
     assert (tmp_path / "archive" / "2026-12-01" / "topweek.html").exists()
     assert "topweek.html" in (tmp_path / "sw.js").read_text()
+
+
+def test_top_week_tab_hides_very_new_badge_but_keeps_others():
+    sel = selection(top_week=[repo("u/hit")], discover=[repo("u/hit")])
+    sel["flags"] = {"u/hit": ["Very new: created 2 days ago", "Unusually many copies: 9 copies (forks) for 10 stars"]}
+    top = page("topweek", sel)
+    assert "Very new" not in top and "Unusually many copies" in top
+    assert "Very new" in page("discover", sel)
+
+
+def test_top_week_tab_shows_no_badge_box_when_only_very_new():
+    sel = selection(top_week=[repo("u/hit")])
+    sel["flags"] = {"u/hit": ["Very new: created 2 days ago"]}
+    assert 'class="badge"' not in page("topweek", sel)

@@ -62,3 +62,13 @@ def test_prompt_lists_top_of_the_week_first():
     assert p.index("u/hit") < p.index("u/d")
     assert foryou.has_projects(sel(topics={}, discover=[], off_path=[], ai=[], hn=[],
                                    top_week=[repo("u/hit")]))
+
+
+def test_prompt_drops_very_new_for_top_of_week_items_only():
+    s = sel(top_week=[repo("u/hit", "Breakout", 4000)], discover=[repo("u/d", "Great thing", 1234)])
+    s["flags"] = {"u/hit": ["Very new: created 2 days ago"],
+                  "u/d": ["Very new: created 5 days ago"],
+                  "u/f": ["Unusually many copies: 9 copies (forks) for 10 stars"]}
+    p = foryou.build_prompt(s, ["finance"])
+    assert "created 2 days ago" not in p
+    assert "created 5 days ago" in p and "Unusually many copies" in p

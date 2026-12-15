@@ -24,3 +24,8 @@ def flags(repo, today: date) -> list:
     if found:
         out.append(f"Unofficial or may break rules: mentions “{found.group(0)}”")
     return out
+
+
+def drop_very_new(items) -> list:
+    """On "Top of the week" every project is new by definition, so that badge is just noise."""
+    return [f for f in items if not f.startswith("Very new")]

@@ -30,6 +30,9 @@ def has_projects(selection) -> bool:
 def build_prompt(selection, topic_names) -> str:
     from .render import truncate  # imported here to avoid a circular import
 
+    from .flags import drop_very_new
+
+    top_names = {r.name for r in selection.get("top_week", [])}
     lines, seen = [PROMPT], set()
     for title, repos in _groups(selection, topic_names):
         fresh = [r for r in repos if r.name not in seen]
@@ -39,7 +42,9 @@ def build_prompt(selection, topic_names) -> str:
         for r in fresh:
             seen.add(r.name)
             desc = truncate(r.description) if r.description and r.description.strip() else "No description"
-            note = selection.get("flags", {}).get(r.name)
+            note = selection.get("flags", {}).get(r.name, [])
+            if r.name in top_names:
+                note = drop_very_new(note)
             warn = f" [WARNING: {'; '.join(note)}]" if note else ""
             lines.append(f"- {r.name}: {desc} (stars: {r.stars:,}, updated {r.updated}){warn} {r.url}")
     if selection["hn"]:
