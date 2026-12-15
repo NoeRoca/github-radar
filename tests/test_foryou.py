@@ -53,3 +53,12 @@ def test_prompt_includes_warning_flags():
     s["flags"] = {"u/d": ["Very new: created 3 days ago"]}
     p = foryou.build_prompt(s, ["finance"])
     assert "Very new: created 3 days ago" in p
+
+
+def test_prompt_lists_top_of_the_week_first():
+    s = sel(top_week=[repo("u/hit", "Breakout", 4000)])
+    p = foryou.build_prompt(s, ["finance"])
+    assert "Top new projects of the week" in p and "u/hit" in p
+    assert p.index("u/hit") < p.index("u/d")
+    assert foryou.has_projects(sel(topics={}, discover=[], off_path=[], ai=[], hn=[],
+                                   top_week=[repo("u/hit")]))

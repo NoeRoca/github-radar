@@ -7,6 +7,7 @@ It installs like an app on iPhone and Mac. No server, no paid service, no extra 
 - **Discover**: top new and rising projects (AI left out), top Show HN posts, and an "Off the beaten path" section
 - **AI**: new and rising AI / LLM / agent projects
 - Each project has a short plain-English "In plain words" summary written by Google Gemini (free tier, needs the `GEMINI_API_KEY` secret in Settings > Secrets and variables > Actions). If that is unavailable, a simple "What it is" label is shown.
+- **Top of the week**: the 15 biggest projects created in the last 7 days (AI and non-AI mixed), ranked by stars
 - Past weeks: `site/archive/YYYY-MM-DD/`
 
 "Rising" means created in the last 30 days, ranked by stars (an estimate, not real growth).

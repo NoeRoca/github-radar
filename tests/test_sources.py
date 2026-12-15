@@ -149,3 +149,13 @@ def test_token_is_only_sent_to_github_never_to_other_hosts():
 
     sources.make_fetcher(token="secret", opener=opener)("https://hn.algolia.com/api/v1/search")
     assert seen["auth"] is None
+
+
+def test_fetch_github_asks_for_projects_created_in_last_7_days_for_top_of_week():
+    urls = []
+    data = sources.fetch_github(TOPICS, TODAY, fetch=lambda u: urls.append(u) or GH)
+    qs = [params(u)["q"][0] for u in urls]
+    week = [q for q in qs if "created:>=2026-11-24" in q and "pushed" not in q and "stars:" not in q
+            and '"' not in q]
+    assert week, qs
+    assert data["week"] and all(r.name != "bob/forked-thing" for r in data["week"])

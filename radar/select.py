@@ -7,6 +7,7 @@ from .flags import flags
 TOPIC_CAP = 10
 DISCOVER_CAP = 15
 AI_CAP = 15
+TOP_WEEK_CAP = 15
 OFF_PATH_CAP = 6
 
 
@@ -40,6 +41,18 @@ def select_off_path(repos, today: date):
     return _top(keep, OFF_PATH_CAP)
 
 
+def select_top_week(repos, today: date):
+    """Newest big hits: created in the last 7 days, AI included, ranked by stars."""
+    since = (today - timedelta(days=7)).isoformat()
+    return _top([r for r in repos if r.created >= since], TOP_WEEK_CAP)
+
+
+def shown_repos(selection) -> list:
+    groups = (selection["top_week"], selection["discover"], selection["ai"], selection["off_path"],
+              *selection["topics"].values())
+    return [r for group in groups for r in group]
+
+
 def build_selection(github, hn, today: date) -> dict:
     github = github or {"rising": [], "off_path": [], "topics": {}}
     selection = {
@@ -47,9 +60,8 @@ def build_selection(github, hn, today: date) -> dict:
         "discover": select_discover(github["rising"]),
         "off_path": select_off_path(github["off_path"], today),
         "ai": select_ai(github["rising"]),
+        "top_week": select_top_week(github.get("week", []), today),
         "hn": list(hn or []),
     }
-    shown = [r for group in (selection["discover"], selection["ai"], selection["off_path"],
-                             *selection["topics"].values()) for r in group]
-    selection["flags"] = {r.name: f for r in shown if (f := flags(r, today))}
+    selection["flags"] = {r.name: f for r in shown_repos(selection) if (f := flags(r, today))}
     return selection

@@ -77,3 +77,37 @@ def test_build_selection_adds_flags_only_for_suspicious_projects():
     s = select.build_selection(gh, [], TODAY)
     assert "u/odd" in s["flags"] and any("many copies" in f for f in s["flags"]["u/odd"])
     assert "u/fine" not in s["flags"]
+
+
+def test_top_week_includes_ai_only_last_7_days_sorted_and_capped():
+    fresh = [repo(f"u/w{i}", stars=1000 + i, created="2026-11-28") for i in range(25)]
+    ai = repo("u/ai", 99999, "An LLM agent", created="2026-11-30")
+    old = repo("u/old", 88888, created="2026-11-10")
+    edge = repo("u/edge", 5, created="2026-11-24")      # exactly 7 days ago: included
+    too_old = repo("u/tooold", 77777, created="2026-11-23")
+    out = select.select_top_week(fresh + [ai, old, edge, too_old], TODAY)
+    names = [r.name for r in out]
+    assert len(out) == 15 and names[0] == "u/ai"
+    assert "u/old" not in names and "u/tooold" not in names
+    assert [r.stars for r in out] == sorted([r.stars for r in out], reverse=True)
+    assert select.select_top_week([edge], TODAY)[0].name == "u/edge"
+
+
+def test_top_week_deduplicates():
+    out = select.select_top_week([repo("u/a", 5, created="2026-11-30")] * 3, TODAY)
+    assert len(out) == 1
+
+
+def test_build_selection_has_top_week_and_flags_cover_it():
+    odd = repo("u/odd", 5000, created="2026-11-30")
+    odd.forks = 4000
+    gh = {"rising": [], "off_path": [], "topics": {}, "week": [odd]}
+    s = select.build_selection(gh, [], TODAY)
+    assert [r.name for r in s["top_week"]] == ["u/odd"]
+    assert "u/odd" in s["flags"]
+
+
+def test_build_selection_without_week_data_gives_empty_top_week():
+    s = select.build_selection({"rising": [], "off_path": [], "topics": {}}, [], TODAY)
+    assert s["top_week"] == []
+    assert select.build_selection(None, None, TODAY)["top_week"] == []

@@ -14,6 +14,7 @@ Here is the list:
 
 
 def _groups(selection, topic_names):
+    yield "Top new projects of the week (created in the last 7 days, AI included)", selection.get("top_week", [])
     yield "New and rising projects", selection["discover"]
     yield "New and rising AI projects", selection["ai"]
     yield "Off the beaten path (small, young projects)", selection["off_path"]
@@ -22,7 +23,7 @@ def _groups(selection, topic_names):
 
 
 def has_projects(selection) -> bool:
-    return bool(selection["discover"] or selection["ai"] or selection["off_path"] or selection["hn"]
+    return bool(selection.get("top_week") or selection["discover"] or selection["ai"] or selection["off_path"] or selection["hn"]
                 or any(selection["topics"].values()))
 
 

@@ -70,7 +70,8 @@ def fetch_github(topics: Dict[str, List[str]], today: date, fetch) -> dict:
     off_path = _search(fetch, build_query(created_after=d90, pushed_after=d7, stars="20..200"))
     per_topic = {name: _search(fetch, build_query(keywords=kws, created_after=d90), per_page=30)
                  for name, kws in topics.items()}
-    return {"rising": rising, "off_path": off_path, "topics": per_topic}
+    week = _search(fetch, build_query(created_after=d7))
+    return {"rising": rising, "off_path": off_path, "topics": per_topic, "week": week}
 
 
 def fetch_hn(now: datetime, fetch, limit: int = 10) -> List[HNPost]:

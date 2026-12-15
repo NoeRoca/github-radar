@@ -129,3 +129,16 @@ def test_main_uses_gemini_key_only_when_present(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "k123")
     run.main(["--out", str(tmp_path / "b")])
     assert made == ["k123"]
+
+
+def test_build_writes_top_of_the_week_page_with_summaries(tmp_path):
+    fresh = {**GH, "items": [{**it, "created_at": "2026-11-28T08:00:00Z"} for it in GH["items"]]}
+
+    def fetch(url):
+        return HN if "algolia" in url else fresh
+
+    run.build(tmp_path / "site", TOPICS, NOW, fetch,
+              summarize_fn=lambda repos: {r.name: "Plain words for " + r.name for r in repos})
+    html = (tmp_path / "site" / "topweek.html").read_text()
+    assert "alice/budgetly" in html and "dave/llm-box" in html
+    assert "Plain words for dave/llm-box" in html

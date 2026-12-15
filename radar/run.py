@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .render import write_site
-from .select import build_selection
+from .select import build_selection, shown_repos
 from .summarize import make_post, summarize
 from .sources import SourceError, fetch_github, fetch_hn, make_fetcher
 
@@ -42,8 +42,7 @@ def build(out_dir, topics: dict, now: datetime, fetch, summarize_fn=None) -> lis
         raise BothSourcesFailed("; ".join(warnings))
     selection = build_selection(github, hn, today)
     if summarize_fn:
-        repos = [r for group in (selection["discover"], selection["ai"], selection["off_path"],
-                                 *selection["topics"].values()) for r in group]
+        repos = shown_repos(selection)
         try:
             summaries = summarize_fn(repos)
         except Exception:

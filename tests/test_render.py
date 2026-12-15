@@ -297,3 +297,32 @@ def test_every_page_says_star_counts_are_from_monday_morning():
 
 def test_jargon_page_explains_the_warning_badges():
     assert "Warning badges" in render.render_jargon(TODAY)
+
+
+# --- "Top of the week" tab ---------------------------------------------------
+
+def test_top_week_page_shows_projects_and_explains_the_rule():
+    html = page("topweek", selection(top_week=[repo("u/hit", "Big new thing", 4321)]))
+    assert "u/hit" in html and "Big new thing" in html and "4,321" in html
+    assert "last 7 days" in html
+    assert 'href="topweek.html"' in page("index")
+    assert_well_formed(html)
+
+
+def test_top_week_page_empty_says_nothing_new():
+    assert "Nothing new this week" in page("topweek", selection(top_week=[]))
+
+
+def test_top_week_shows_summary_and_badges():
+    sel = selection(top_week=[repo("u/hit")])
+    sel["summaries"] = {"u/hit": "Does a useful thing."}
+    sel["flags"] = {"u/hit": ["Very new: created 2 days ago"]}
+    html = page("topweek", sel)
+    assert "Does a useful thing." in html and "Very new: created 2 days ago" in html
+
+
+def test_top_week_written_cached_and_archived(tmp_path):
+    render.write_site(tmp_path, selection(top_week=[repo("u/hit")]), NAMES, TODAY, [])
+    assert (tmp_path / "topweek.html").exists()
+    assert (tmp_path / "archive" / "2026-12-01" / "topweek.html").exists()
+    assert "topweek.html" in (tmp_path / "sw.js").read_text()
